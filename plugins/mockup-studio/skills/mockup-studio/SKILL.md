@@ -1,6 +1,6 @@
 ---
 name: mockup-studio
-description: One-step launcher for designing UI mockups with the Impeccable plugin, grounded in a real GitHub repo. Handles first-time setup (Impeccable install, GitHub sign-in, where to save files), remembers which repo to work from (and switches whenever asked), builds three different mockup options (or more on request), keeps DESIGN.md, developer notes and a cross-page impact log up to date automatically, and opens a live Impeccable session (or a review page when live mode isn't available) to iterate on them. Use this whenever the user asks to mock up, redesign, reimagine or explore design options for a page, screen, or component in one of their apps, says "make mockups", "show me some options for this page", "start a design session", "use impeccable", asks to switch the repo or codebase for their mockups, asks to change a mockup they made earlier, or hands over a client mockup or design idea to iterate on, even if they don't name Impeccable or this skill.
+description: One-step launcher for designing UI mockups with the Impeccable plugin, grounded in a real GitHub repo. Handles first-time setup (Impeccable install, GitHub sign-in, where to save files), remembers which repo to work from (and switches whenever asked), builds three different mockup options (or more on request), keeps DESIGN.md, developer notes and a cross-page impact log up to date automatically, and always opens a live Impeccable session to iterate on them (falling back to a review page only when live mode can't run). Use this whenever the user asks to mock up, redesign, reimagine or explore design options for a page, screen, or component in one of their apps, says "make mockups", "show me some options for this page", "start a design session", "use impeccable", asks to switch the repo or codebase for their mockups, asks to change a mockup they made earlier, or hands over a client mockup or design idea to iterate on, even if they don't name Impeccable or this skill.
 ---
 
 # Mockup Studio
@@ -109,7 +109,7 @@ If it's missing, install it for them:
 2. If the command line route doesn't work, walk them through it in two steps: type `/plugin marketplace add pbakaus/impeccable`, then type `/plugin`, choose Impeccable and install it.
 3. Plugins load when Claude Code starts. After installing, tell them plainly: "Impeccable is installed. Please close and reopen Claude Code, then run your request again. I'll pick up where we left off." Save `impeccable_ready: true` before you stop, so the next run skips this step.
 
-If you're running somewhere plugins can't be installed (a regular Claude chat), don't stop: build the mockups yourself following good craft, and use review mode in Step 7.
+If you're running somewhere plugins can't be installed (a regular Claude chat), don't stop: build the mockups yourself following good craft, and use the review-mode fallback in Step 7.
 
 ### Step 2: Is the GitHub connector connected and signed in? (first run only)
 
@@ -212,23 +212,39 @@ If an Impeccable command fits building the options (its new-work or shape flow),
 
 Then do the first full document pass (see "When to update them") and commit.
 
-### Step 7: Iterate (live mode, or review mode when live isn't available)
+### Step 7: Iterate in Impeccable's live session (always first)
 
-**Live mode** works when you're running in Claude Code on the user's computer with Impeccable installed. Hand off to Impeccable's live mode on the session folder so the person can click any part of an option and get alternatives. Invoke the `impeccable` skill with arguments like:
+The mockups are **always** presented and iterated in Impeccable's live session. That is the product: the person sees the real pages in their browser, clicks the part they want changed, and picks from alternatives. Don't show the options any other way first (no hosted page, no file to download, no screenshots, no "here are the options, what do you think?" in chat), and don't ask whether they'd like a live session. Start it as soon as the options are built (and when they come back to continue earlier work).
+
+**Start the live session.** Invoke the `impeccable` skill with arguments like:
 
 > live: Mockup session in `<session folder>` (static HTML, no dev server; target `index.html` and the option pages). Grounded in the repo at `<repo path>` (read-only: never edit files there). Read DESIGN.md, developer-notes.md and cross-page-impacts.md. Offer <N, default 3> variants. User preferences: <short summary of preferences.md>.
 
-Impeccable handles serving the page and opening the browser. If it reports a setup issue (missing config for static pages), let it fix that itself. When the page is open, tell the person in two or three short lines: the address, "click anything you'd like to change, describe what you want, then press Go", and that each Go gives them three alternatives (or the number they asked for).
+Impeccable handles serving the page and opening the browser. When the page is open, tell the person in two or three short lines: the address, "click anything you'd like to change, describe what you want, then press Go", and that each Go gives them three alternatives (or the number they asked for).
 
-Each time they accept a variant, run the document update from "When to update them" before you do anything else. Impeccable won't do it for you.
+**If it doesn't start, fix it before giving up.** Live mode failing to start is a problem to solve, not a cue to switch modes:
 
-**Review mode** is for everything else: a regular Claude chat, a computer without Claude Code, or a live session that fails to start. Don't present this as a failure. It's the same loop, driven by words instead of clicks:
+1. Read the error and do what it says (missing config for static pages, a port in use, the browser not opening, a missing dependency). Let Impeccable's own setup and doctor commands fix what they can.
+2. If Impeccable isn't installed or isn't loaded, install or enable it (Step 1). If it needs a restart of Claude Code to load, tell the person that one thing, and save state so the next run goes straight to the live session.
+3. Try to start the live session again. Make two real attempts with a fix in between before you conclude it can't work.
+
+**While the live session runs**, keep all iteration there. If the person types a change request in chat instead of clicking, make the change through the live session (or apply it to the page so the open browser shows it) and remind them, once, that they can click the part directly. Each time they accept a variant, run the document update from "When to update them" before you do anything else. Impeccable won't do it for you.
+
+**Fallback only: review mode.** Use it only when the live session truly can't run, and say why in one sentence (for example: "Live editing needs Claude Code on your computer, and this is a regular Claude chat, so I'll show the options as a page and take changes in words."). Valid reasons:
+
+- you're not running in Claude Code on the person's computer (a regular Claude chat or a cloud session the person's browser can't reach);
+- Impeccable can't be installed or loaded here and the person can't restart right now;
+- the live session still fails after the two fix-and-retry attempts above.
+
+Not valid reasons: it would be quicker, the options are simple, or you already have a page tool. Record the reason in `developer-notes.md`, and next time try the live session first again.
+
+Review mode is the same loop, driven by words instead of clicks:
 
 1. **Show the options.** Use the best viewer available: a private hosted page if you have an artifact/page publishing tool (that's easiest to open and share), otherwise send `index.html` as a file, or give the plain folder path so they can double-click it.
 2. **Take change requests in words.** Tell them once: "Tell me which option and which part, and what you'd like, for example: 'option 3, the top row, make it calmer'." If a request is vague, ask one short question naming the likely part.
 3. **Make variants.** For each request, build three variants (or the number they asked for) of that part only, side by side on one comparison page in the session folder (`variants-<part>-<n>.html`), each with a one-line description. Show it the same way as step 1.
 4. **Apply the pick.** When they choose, apply it to the option page, delete or archive the unused variants, run the document update, commit, and show the updated option.
-5. Mention once per session, in one line, that clicking parts directly is available when they run this in Claude Code on their computer. Don't repeat it.
+5. If the problem that blocked the live session gets fixed (they open Claude Code, restart it, or the error clears), switch back to the live session with the current pages.
 
 ### Step 8: Learn their preferences (during and after the session)
 
@@ -257,7 +273,7 @@ When they end the session, switch repos, or go quiet:
 
 ## Things that go wrong, and what to do
 
-- **Impeccable command fails**: run its doctor or status command once and try again. If it still fails, build or change the pages yourself, switch to review mode, and tell them in one sentence.
+- **Impeccable command fails**: run its doctor or status command, fix what it reports, and try again. For the live session, follow the fix-and-retry steps in Step 7; only after those fail, use the review-mode fallback and tell them why in one sentence.
 - **Save folder can't be written**: follow the fallback in Step 3. Never lose work because of it.
 - **Sign-in expired or repo access denied**: set `github_ready: false`, redo Step 2, retry once. If a specific repo is denied, say so and offer to pick another.
 - **Can't find the screen in the code**: show the two or three closest matches and ask which one they mean. Don't guess silently, because grounding in the wrong screen wastes the whole session.
