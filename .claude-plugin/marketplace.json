@@ -1,17 +1,45 @@
 {
   "name": "mockup-studio",
   "description": "Mockup Studio: repo-grounded UI mockups for Claude Code",
-  "owner": { "name": "Seven Hills Technology" },
+  "owner": {
+    "name": "Seven Hills Technology",
+    "url": "https://github.com/seven-hills-technology"
+  },
   "plugins": [
     {
       "name": "mockup-studio",
       "source": "./plugins/mockup-studio",
-      "description": "Repo-grounded UI mockups with Impeccable: setup, three options, live iteration, and design docs kept up to date."
+      "description": "Repo-grounded UI mockups with Impeccable: setup, three options, live iteration, and design docs kept up to date.",
+      "displayName": "Mockup Studio",
+      "author": {
+        "name": "Seven Hills Technology",
+        "url": "https://github.com/seven-hills-technology"
+      },
+      "homepage": "https://github.com/seven-hills-technology/mockup-studio",
+      "repository": "https://github.com/seven-hills-technology/mockup-studio",
+      "category": "design",
+      "keywords": [
+        "mockups",
+        "ui-design",
+        "impeccable",
+        "design-system"
+      ]
     },
     {
       "name": "impeccable",
-      "source": { "source": "git-subdir", "url": "https://github.com/pbakaus/impeccable.git", "path": "plugin" },
-      "description": "Impeccable design skill by Paul Bakaus (installed automatically with Mockup Studio)."
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/pbakaus/impeccable.git",
+        "path": "plugin"
+      },
+      "description": "Impeccable design skill by Paul Bakaus (installed automatically with Mockup Studio).",
+      "displayName": "Impeccable",
+      "author": {
+        "name": "Paul Bakaus"
+      },
+      "homepage": "https://impeccable.style",
+      "repository": "https://github.com/pbakaus/impeccable",
+      "category": "design"
     }
   ]
 }

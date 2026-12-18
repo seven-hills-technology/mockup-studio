@@ -2,6 +2,13 @@
   "name": "mockup-studio",
   "displayName": "Mockup Studio",
   "description": "One-step launcher for repo-grounded UI mockups with Impeccable: setup, three (or more) options, live or review-mode iteration, and DESIGN.md, developer notes and cross-page impacts kept up to date.",
-  "author": { "name": "Seven Hills Technology" },
-  "dependencies": ["impeccable"]
+  "author": {
+    "name": "Seven Hills Technology",
+    "url": "https://github.com/seven-hills-technology"
+  },
+  "dependencies": [
+    "impeccable"
+  ],
+  "homepage": "https://github.com/seven-hills-technology/mockup-studio",
+  "repository": "https://github.com/seven-hills-technology/mockup-studio"
 }
