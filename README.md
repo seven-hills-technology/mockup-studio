@@ -15,18 +15,22 @@ You need the **Claude desktop app**, signed in, with the **Code** tab.
 Open the **Code** tab, start a session in any folder, and type this into the prompt box exactly:
 
 ```
-/plugin install mockup-studio --marketplace https://github.com/seven-hills-technology/mockup-studio.git
+/plugin marketplace add https://github.com/seven-hills-technology/mockup-studio.git
 ```
 
-Choose **Install for you** if you're asked for a scope. Impeccable installs along with it.
+Then type `/plugin`, open the **Marketplaces** tab, select **mockup-studio**, and install the **mockup-studio** plugin. Choose to install it for yourself (this computer) if you're asked. Impeccable installs along with it.
 
-If the desktop app doesn't accept that command, use a terminal once instead (Windows: PowerShell; Mac: Terminal):
+If that doesn't work, check these in order:
 
-```
-claude plugin install mockup-studio --marketplace https://github.com/seven-hills-technology/mockup-studio.git
-```
+- **An error about git or cloning:** install Git for Windows from https://git-scm.com/download/win, restart the Claude desktop app, and try again.
+- **The command isn't recognized:** use a terminal once instead (Windows: PowerShell; Mac: Terminal):
 
-(If `claude` isn't found, install Claude Code first from https://code.claude.com, then run the line again.) The terminal and the desktop app share the same plugin settings, so the plugin shows up in the desktop Code tab too.
+  ```
+  claude plugin marketplace add https://github.com/seven-hills-technology/mockup-studio.git
+  claude plugin install mockup-studio@mockup-studio
+  ```
+
+  If `claude` isn't found, install Claude Code first from https://code.claude.com, then run the lines again. The terminal and the desktop app share the same plugin settings, so the plugin shows up in the desktop Code tab after a restart.
 
 ### 2. Turn on automatic updates
 
