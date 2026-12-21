@@ -81,6 +81,30 @@ What goes in each document:
 
 **Check before you report back.** After each of those points, look at the files' modified times and contents: each document must be at least as new as the newest `option-*.html`, and the latest change must actually appear in it. If one is stale, fix it before replying. Mention the update in a few words ("notes and DESIGN.md updated"). Don't paste the contents.
 
+## More than one request at a time
+
+People often start a second request (in another chat or Code tab session) while the first one is still running. Several requests can research, build and document in parallel, but **only one live session can run at a time on a computer.** Impeccable's live mode keeps one helper server and one event queue per project folder, so two live sessions in the same mockups folder steal each other's clicks, overwrite each other's live setup, and fight over the browser. The rules below prevent that.
+
+**The live claim.** `~/.mockup-studio/live.json` (or the `.mockup-studio/` folder in the save folder, wherever `state.json` lives) records the live session that owns the browser:
+
+```json
+{ "session_folder": "C:/Users/<name>/Documents/Mockups/mockups/web-app/2026-01-15-orders",
+  "project_root": "C:/Users/<name>/Documents/Mockups/mockups/web-app",
+  "topic": "Orders page", "started": "2026-01-15T10:02:00", "last_seen": "2026-01-15T10:41:00", "url": "http://localhost:8400/..." }
+```
+
+- **Before starting a live session** (Step 7), read the claim and run Impeccable's `live-status` in the project root.
+  - **No claim, or the claim is stale:** take it. Write your own claim, then start. A claim is stale when `live-status` reports no active session for it, or its `last_seen` is more than 30 minutes old and its page no longer answers.
+  - **Another request holds a live claim:** don't start a second live session. Don't stop the other one, and don't attach your pages to it. Tell the person in two lines: "Your other mockup session (**<topic>**) is using live view right now. Your new options for **<this topic>** are built and saved. Finish or close the other one (say 'done' there), then say **go live** here." Then wait. If they say the other session is abandoned, stop it with `live-server stop` in its project root, take the claim, and start yours.
+- **While live:** update `last_seen` whenever you handle a live event, at most every few minutes.
+- **When live ends** (Step 9, the person exits, or you switch repos): run Impeccable's live cleanup, then delete the claim if it's still yours. Never delete another session's claim unless it's stale.
+
+**Shared files.** Parallel requests also share `state.json`, `preferences.md`, the repo-level documents and the mockups folder's git history:
+
+- **Session folders are always unique.** If `<YYYY-MM-DD>-<topic>` already exists and belongs to other work, add `-2`, `-3` and so on. Never build into a folder another request is using.
+- **Edit shared files in small pieces, at the moment you change them.** Re-read `state.json`, `preferences.md`, `DESIGN.md` and `cross-page-impacts.md` right before changing them, and change only your own lines or sections (add an entry, replace one section). Never rewrite one of these files from a copy you read earlier, because that erases what the other request just wrote.
+- **Commit only your own changes.** Stage your session folder and the specific shared lines you changed (`git add <session folder> DESIGN.md cross-page-impacts.md`), never `git add -A`. If git says another git process is running (`index.lock`), wait a few seconds and try again. Don't delete the lock file.
+
 ## The flow
 
 Run these steps in order. Steps 1–3 are skipped when the state file already says they're done.
@@ -196,7 +220,7 @@ Write these findings straight into the documents: the inventory and source files
 
 ### Step 6: Build the options (every new mockup session)
 
-Create the session folder: `<storage_dir>/mockups/<repo-name>/<YYYY-MM-DD>-<short-topic>/`. The first time a repo's mockup folder is used, run `git init` in `<storage_dir>/mockups/<repo-name>/`. This gives Impeccable a project root and gives you an undo history. Commit after every accepted change.
+Create the session folder: `<storage_dir>/mockups/<repo-name>/<YYYY-MM-DD>-<short-topic>/` (add `-2`, `-3` if that folder already exists for other work; see "More than one request at a time"). The first time a repo's mockup folder is used, run `git init` in `<storage_dir>/mockups/<repo-name>/`. This gives Impeccable a project root and gives you an undo history. Commit after every accepted change.
 
 **How many options.** Build **three** by default. If the user asks for a different number ("give me five", "just two"), build that many for this session; above six, check once whether they really want that many, because quality drops and comparison gets hard. Apply the same rule to variants in Step 7: three each time unless they ask for another number. If they ask for the same different number in several sessions, note it in `preferences.md` and offer it in one line next time ("Three options, or five like last time?"), but keep three as the default unless they tell you to change it.
 
@@ -215,6 +239,8 @@ Then do the first full document pass (see "When to update them") and commit.
 ### Step 7: Iterate in Impeccable's live session (always first)
 
 The mockups are **always** presented and iterated in Impeccable's live session. That is the product: the person sees the real pages in their browser, clicks the part they want changed, and picks from alternatives. Don't show the options any other way first (no hosted page, no file to download, no screenshots, no "here are the options, what do you think?" in chat), and don't ask whether they'd like a live session. Start it as soon as the options are built (and when they come back to continue earlier work).
+
+**Check the live claim first.** Follow "More than one request at a time": if another request owns the live view, finish everything else (pages built, documents current, committed), tell the person, and wait for **go live**. Otherwise write your claim, then start.
 
 **Start the live session.** Invoke the `impeccable` skill with arguments like:
 
@@ -261,11 +287,12 @@ Use these preferences from the next session onward: let them shape the direction
 
 ### Step 9: Wrap up
 
-When they end the session, switch repos, or go quiet:
+When they end the session or switch repos (if they just go quiet, leave the live page running; Impeccable pauses on its own, and the claim goes stale after 30 minutes):
 
 1. Do the final document pass and the freshness check (see "When to update them"), then commit with a plain message.
-2. If `storage_pending` is set, try the chosen folder again and move everything if it now works.
-3. Give them a short summary:
+2. End the live session cleanly (Impeccable's live cleanup), then delete your live claim so another request can go live.
+3. If `storage_pending` is set, try the chosen folder again and move everything if it now works.
+4. Give them a short summary:
    - Where the mockups and documents are saved (folder path, written plainly)
    - Which option or changes they settled on
    - Any new or open entries in `cross-page-impacts.md`, in one line each
@@ -278,4 +305,5 @@ When they end the session, switch repos, or go quiet:
 - **Sign-in expired or repo access denied**: set `github_ready: false`, redo Step 2, retry once. If a specific repo is denied, say so and offer to pick another.
 - **Can't find the screen in the code**: show the two or three closest matches and ask which one they mean. Don't guess silently, because grounding in the wrong screen wastes the whole session.
 - **The request is about a brand-new screen**: there's nothing to inventory, so ground the mockups in the app's shared components, styles and nearby screens instead, and say so in `developer-notes.md`.
+- **Two requests reach the live view at once, or clicks land in the wrong session**: stop and check the live claim and `live-status`. Keep the session that owns the claim live, pause the other with the "go live" message, and re-run the document update for any change that may have been applied to the wrong pages.
 - **A document fell behind** (you notice notes that don't match the pages): stop, bring it up to date from the pages and the change log, then carry on.
