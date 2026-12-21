@@ -95,9 +95,22 @@ People often start a second request (in another chat or Code tab session) while 
 
 - **Before starting a live session** (Step 7), read the claim and run Impeccable's `live-status` in the project root.
   - **No claim, or the claim is stale:** take it. Write your own claim, then start. A claim is stale when `live-status` reports no active session for it, or its `last_seen` is more than 30 minutes old and its page no longer answers.
-  - **Another request holds a live claim:** don't start a second live session. Don't stop the other one, and don't attach your pages to it. Tell the person in two lines: "Your other mockup session (**<topic>**) is using live view right now. Your new options for **<this topic>** are built and saved. Finish or close the other one (say 'done' there), then say **go live** here." Then wait. If they say the other session is abandoned, stop it with `live-server stop` in its project root, take the claim, and start yours.
-- **While live:** update `last_seen` whenever you handle a live event, at most every few minutes.
-- **When live ends** (Step 9, the person exits, or you switch repos): run Impeccable's live cleanup, then delete the claim if it's still yours. Never delete another session's claim unless it's stale.
+  - **The claim is this same session** (they came back to continue it): resume it with Impeccable's `live-status` / `live-resume` instead of starting a new one.
+  - **Another chat holds a live claim:** don't start a second live session alongside it. Ask the person, with the question tool if you have one:
+
+    > "Another mockup session (**<topic>**, started <time>) is using live view right now. Should I end it and open live view for **<this topic>** here?"
+    > - **End it and go live here**
+    > - **Keep it running.** I'll wait; say **go live** here when you're done with it.
+
+    **If they choose to end it:**
+    1. In the other session's project root, run `live-status` to find its live session, then end it the way Impeccable's own cleanup does: stop the helper (`live-server stop`), and remove any variant blocks still sitting unaccepted in that session's pages (`impeccable-variants-start` … end markers), so its pages are left exactly as last accepted. Don't touch anything it had already accepted.
+    2. Add one dated line to that session's `developer-notes.md` change log: "Live view ended from another chat to start <this topic>; unaccepted variants discarded." Commit just that session folder.
+    3. Delete its claim, write yours, and start your live session.
+    4. Tell the person in one line that the other session's work is saved and they can reopen it later by asking to continue it there.
+
+    **If they choose to keep it:** finish everything that doesn't need the live view (pages built, documents current, committed), then wait. When they say **go live**, check the claim again and repeat this choice if the other session is still live.
+- **While live:** update `last_seen` whenever you handle a live event, at most every few minutes. If your live session stops answering, or your claim has been replaced by another chat's, the person ended it from there: don't restart it on your own. Tell them in one line that live view moved to the other session and their work here is saved, and that saying **go live** here will take it back (which asks the same question in the other direction).
+- **When live ends** (Step 9, the person exits, or you switch repos): run Impeccable's live cleanup, then delete the claim if it's still yours. Never delete another session's claim unless it's stale or the person chose to end that session.
 
 **Shared files.** Parallel requests also share `state.json`, `preferences.md`, the repo-level documents and the mockups folder's git history:
 
@@ -240,7 +253,7 @@ Then do the first full document pass (see "When to update them") and commit.
 
 The mockups are **always** presented and iterated in Impeccable's live session. That is the product: the person sees the real pages in their browser, clicks the part they want changed, and picks from alternatives. Don't show the options any other way first (no hosted page, no file to download, no screenshots, no "here are the options, what do you think?" in chat), and don't ask whether they'd like a live session. Start it as soon as the options are built (and when they come back to continue earlier work).
 
-**Check the live claim first.** Follow "More than one request at a time": if another request owns the live view, finish everything else (pages built, documents current, committed), tell the person, and wait for **go live**. Otherwise write your claim, then start.
+**Check for another live session first, every time.** Follow "More than one request at a time": if another chat owns the live view, ask the person whether to end it, and act on their answer (end it and go live here, or wait for **go live**). Otherwise write your claim, then start.
 
 **Start the live session.** Invoke the `impeccable` skill with arguments like:
 
@@ -305,5 +318,5 @@ When they end the session or switch repos (if they just go quiet, leave the live
 - **Sign-in expired or repo access denied**: set `github_ready: false`, redo Step 2, retry once. If a specific repo is denied, say so and offer to pick another.
 - **Can't find the screen in the code**: show the two or three closest matches and ask which one they mean. Don't guess silently, because grounding in the wrong screen wastes the whole session.
 - **The request is about a brand-new screen**: there's nothing to inventory, so ground the mockups in the app's shared components, styles and nearby screens instead, and say so in `developer-notes.md`.
-- **Two requests reach the live view at once, or clicks land in the wrong session**: stop and check the live claim and `live-status`. Keep the session that owns the claim live, pause the other with the "go live" message, and re-run the document update for any change that may have been applied to the wrong pages.
+- **Two requests reach the live view at once, or clicks land in the wrong session**: stop and check the live claim and `live-status`. Ask the person which one to keep live (as in "More than one request at a time"), end the other one cleanly, and re-run the document update for any change that may have been applied to the wrong pages.
 - **A document fell behind** (you notice notes that don't match the pages): stop, bring it up to date from the pages and the change log, then carry on.
