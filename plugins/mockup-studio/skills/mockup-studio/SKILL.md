@@ -1,6 +1,6 @@
 ---
 name: mockup-studio
-description: One-step launcher for designing UI mockups with the Impeccable plugin, grounded in a real GitHub repo. Handles first-time setup (Impeccable install, GitHub sign-in, where to save files), remembers which repo to work from (and switches whenever asked), builds three different mockup options (or more on request), keeps DESIGN.md, developer notes and a cross-page impact log up to date automatically, and always opens a live Impeccable session to iterate on them (falling back to a review page only when live mode can't run). Use this whenever the user asks to mock up, redesign, reimagine or explore design options for a page, screen, or component in one of their apps, says "make mockups", "show me some options for this page", "start a design session", "use impeccable", asks to switch the repo or codebase for their mockups, asks to change a mockup they made earlier, or hands over a client mockup or design idea to iterate on, even if they don't name Impeccable or this skill.
+description: One-step launcher for designing UI mockups with the Impeccable plugin, grounded in a real GitHub repo. Handles first-time setup (Impeccable install, GitHub sign-in, where to save files), remembers which repo to work from (and switches whenever asked), builds three different mockup options (or more on request), keeps DESIGN.md, developer notes and a cross-page impact log up to date automatically, saves everything to a shared private GitHub repo for collaboration and backup, and always opens a live Impeccable session to iterate on them (falling back to a review page only when live mode can't run). Use this whenever the user asks to mock up, redesign, reimagine or explore design options for a page, screen, or component in one of their apps, says "make mockups", "show me some options for this page", "start a design session", "use impeccable", asks to switch the repo or codebase for their mockups, asks to change a mockup they made earlier, or hands over a client mockup or design idea to iterate on, even if they don't name Impeccable or this skill.
 ---
 
 # Mockup Studio
@@ -13,7 +13,7 @@ Talk like a helpful designer, not a terminal. Say "I'm getting a copy of the cod
 
 Everything this skill needs to remember lives in one folder in the user's home directory, so setup happens once rather than every time:
 
-- `~/.mockup-studio/state.json`: setup status, save location, last repo used
+- `~/.mockup-studio/state.json`: setup status, save location, mockups repo, last code repo used
 - `~/.mockup-studio/preferences.md`: what you've learned about how this person likes their designs
 
 On Windows `~` is `C:\Users\<name>`. Create the folder if it's missing. Read both files at the very start of every run. The state file looks like this (add fields as needed, keep it valid JSON):
@@ -25,6 +25,9 @@ On Windows `~` is `C:\Users\<name>`. Create the folder if it's missing. Read bot
   "github_method": "connector",
   "storage_dir": "C:/Users/<name>/Documents/Mockups",
   "storage_pending": null,
+  "mockups_repo": "acme/design-mockups",
+  "mockups_path": "C:/Users/<name>/Documents/Mockups/design-mockups",
+  "push_pending": false,
   "last_repo": "acme/web-app",
   "repo_paths": { "acme/web-app": "C:/Users/<name>/Documents/Mockups/repos/acme__web-app" },
   "checked_at": "2026-12-17"
@@ -39,29 +42,34 @@ If you can't write to the home folder at all (for example, you're running in a c
 
 Impeccable builds and edits pages, but it does **not** reliably create or update design documentation on its own. That job belongs to this skill. Every session produces and maintains this set of files, and none of them is optional:
 
+All mockups and documents live in **one private GitHub repo** (the *mockups repo*, for example `acme/design-mockups`), cloned to the computer. That gives the team one shared, backed-up copy to collaborate on. The local clone is a working copy, and GitHub is the copy of record. See "Keeping GitHub and the computer in step" below.
+
 ```
-<storage_dir>/mockups/<repo-name>/          ← app folder: its own git repo for the shared documents
-├── .gitignore               ignores the session folders (each is its own repo)
-├── PRODUCT.md               master copy: who uses the app, voice, constraints
-├── DESIGN.md                master copy: the design system the mockups use
-├── cross-page-impacts.md    decisions that affect pages other than the one being mocked up
-└── <YYYY-MM-DD>-<topic>/    one folder per mockup session; its own git repo and Impeccable project root
-    ├── index.html           hub showing every option as tabs, each with its one-line idea
-    ├── option-1.html …      one standalone page per option (3 by default)
-    ├── assets/              this session's own CSS, JS, fonts, icons and sample data
-    ├── .impeccable/         this session's own Impeccable live setup (created by Impeccable)
-    ├── PRODUCT.md           copy of the master, so Impeccable reads it from this root
-    ├── DESIGN.md            copy of the master, kept in step with it
-    └── developer-notes.md   what a developer needs to build the chosen design
+<mockups_path>/                       ← local clone of the private mockups repo on GitHub
+├── README.md                         what this repo is, created on first use
+├── .gitignore                        ignores Impeccable's live runtime files and OS junk
+└── <app-name>/                       one folder per app (named after its code repo, e.g. web-app)
+    ├── PRODUCT.md                    who uses the app, voice, constraints
+    ├── DESIGN.md                     the design system the mockups use
+    ├── cross-page-impacts.md         decisions that affect pages other than the one being mocked up
+    └── <YYYY-MM-DD>-<topic>/         one folder per mockup session; Impeccable's project root for it
+        ├── index.html                hub showing every option as tabs, each with its one-line idea
+        ├── option-1.html …           one standalone page per option (3 by default)
+        ├── assets/                   this session's own CSS, JS, fonts, icons and sample data
+        └── developer-notes.md        what a developer needs to build the chosen design
 ```
 
-**Every session folder is self-contained.** It has its own `index.html`, its own scripts, styles, fonts, icons and sample data in its own `assets/`, its own Impeccable live setup and its own git history. Nothing in it links to a file outside the folder (no `../` paths into the app folder, another session or the code repo, and no links to websites), and no session ever reads, edits or reuses another session's files. If a new session needs something an earlier one made (a recreated header, a sample-data script), copy it in and change the copy. Two sessions can then be built, opened, moved, zipped or deleted independently, and a change in one can never break another.
+The app's code repos are separate. They're cloned read-only into `<storage_dir>/repos/`, never into the mockups repo.
 
-The only things shared across sessions are the master documents in the app folder. Each session folder keeps its own copies of `PRODUCT.md` and `DESIGN.md` because Impeccable reads them from the folder it's working in. Update the master first, then copy it into the session folder you're working in. Other sessions pick up the newer master the next time they're opened (Step 5).
+**Every session folder is self-contained.** It has its own `index.html`, and its own scripts, styles, fonts, icons and sample data in its own `assets/`. Impeccable treats it as its own project (live mode is started with the session folder as its target), so its live setup stays inside it. Nothing in it links to a file outside the folder (no `../` paths into the app folder, another session or the code repo, and no links to websites), and no session reads, edits or reuses another session's files unless the user asks to continue that session. If a new session needs something an earlier one made (a recreated header, a sample-data script), copy it in and change the copy. Any session can then be opened, moved, zipped or deleted without breaking another.
+
+The only things shared across sessions are the app folder's documents. Impeccable finds `PRODUCT.md` and `DESIGN.md` by looking upward from the session folder, so there's no need to copy them in. If Impeccable ever reports them missing for a session, copy them into that session folder and keep the copies in step with the app folder's versions.
+
+**Only sample data goes in the mockups repo.** Collaborators can see it, so use realistic sample names and numbers, never real customer, employee or payroll records, and never secrets or connection strings found in the code.
 
 What goes in each document:
 
-- **DESIGN.md** (master in the app folder, shared by every session for that app; copied into each session folder). The real design tokens found in the code (colors per theme, fonts, spacing, radii, shadows), the shared components and the rules for using them in mockups, and every new pattern an accepted mockup introduced (with the session it came from). If the repo itself has a `DESIGN.md`, start from a copy of it. If Impeccable offers a `document` command, you may use it to draft this file, but check the result against the code and fill in anything it missed. Sections: Tokens · Typography · Components (shared / page-specific) · Patterns introduced by mockups · Do and don't.
+- **DESIGN.md** (in the app folder, shared by every session for that app). The real design tokens found in the code (colors per theme, fonts, spacing, radii, shadows), the shared components and the rules for using them in mockups, and every new pattern an accepted mockup introduced (with the session it came from). If the repo itself has a `DESIGN.md`, start from a copy of it. If Impeccable offers a `document` command, you may use it to draft this file, but check the result against the code and fill in anything it missed. Sections: Tokens · Typography · Components (shared / page-specific) · Patterns introduced by mockups · Do and don't.
 - **developer-notes.md** (per session). Source files of the real screen; the feature inventory as a table with one column per option saying where each feature lives in that option; shared components and the "don't restyle" rule for each; anything new that needs backend work (new queries, new data); the chosen option and accepted changes; a dated change log; open questions.
 - **cross-page-impacts.md** (repo level, newest entries first). One entry per decision that reaches beyond the page being designed. Log a decision here when it:
   - changes the look or behavior of a shared component (or would, if built as drawn);
@@ -83,23 +91,44 @@ What goes in each document:
 **When to update them.** Update the documents as part of the same step that changes the mockups, never "later":
 
 1. After building the options (Step 6): create or update all four documents.
-2. After every accepted variant or change, in live mode or review mode: update the option's HTML, then `developer-notes.md` (change log + inventory column), then the master `DESIGN.md` if a token, component or pattern changed (and copy it into the session folder), then `cross-page-impacts.md` if the change meets one of the criteria above. Commit.
+2. After every accepted variant or change, in live mode or review mode: update the option's HTML, then `developer-notes.md` (change log + inventory column), then `DESIGN.md` if a token, component or pattern changed, then `cross-page-impacts.md` if the change meets one of the criteria above. Commit and push (see "Keeping GitHub and the computer in step").
 3. When the user decides something without a page change ("let's go with option 2", "keep the old grid"): record it in `developer-notes.md`, and update the status of any matching cross-page entry.
 4. At wrap-up (Step 9) and before switching repos: a final pass over all four.
 
 **Check before you report back.** After each of those points, look at the files' modified times and contents: each document must be at least as new as the newest `option-*.html`, and the latest change must actually appear in it. If one is stale, fix it before replying. Mention the update in a few words ("notes and DESIGN.md updated"). Don't paste the contents.
 
+## Keeping GitHub and the computer in step
+
+The mockups repo exists so the team can collaborate and so nothing is lost if a computer dies. That only works if every change reaches GitHub promptly and every run starts from GitHub's latest. Handle this yourself, quietly. The user should never need to know git commands.
+
+**Pull before you read.** At the start of every run (after Step 3), and again right before continuing an earlier session, run `git -C <mockups_path> pull --rebase --autostash`. Then read the documents. Someone else may have changed `DESIGN.md`, `cross-page-impacts.md` or a session since last time.
+
+**Commit and push at every save point.** The save points are the ones in "When to update them": options built, each accepted change, each decision, wrap-up. At each one:
+
+1. Stage only the files you changed: your session folder plus any app-folder documents you edited (`git add <app>/<session> <app>/DESIGN.md <app>/cross-page-impacts.md`). Never `git add -A`.
+2. Commit with a plain message that says what changed ("Orders page: option 2 header made denser").
+3. `git pull --rebase --autostash`, then `git push`.
+
+**When something gets in the way:**
+
+- **Push rejected because GitHub has newer work:** pull with rebase and push again. Never force-push, and never rewrite or delete history on GitHub.
+- **A conflict while rebasing:** session folders rarely conflict, because each belongs to one session. The app-folder documents can. Resolve a conflict by keeping both sides' content: both sets of `cross-page-impacts.md` entries (newest first) and both sets of `DESIGN.md` additions, merged into the right sections. Only ask the user when the two sides truly contradict each other (for example, two different values for the same token), and show them both in plain words.
+- **Offline, signed out or access refused:** keep committing locally, set `push_pending: true` in `state.json`, and tell the user once: "Your work is saved on this computer; I'll send it to GitHub as soon as I can." Retry at every later save point and at the start of the next run. Clear the flag once a push succeeds. If access is refused, say that their GitHub account needs write access to `<mockups_repo>`, and who usually grants it (an admin of that GitHub organization).
+- **Never leave work only on the computer at wrap-up** without telling the user it's still waiting to go to GitHub.
+
+**Someone else's session.** Sessions by other people arrive with each pull. Leave them alone unless the user asks to continue one, and when they do, pull first and add your changes to that session's change log under a new dated line.
+
 ## More than one request at a time
 
 People often start a second request (in another chat or Code tab session) while the first one is still running. Several requests can research, build and document in parallel, each in its own self-contained session folder, but **only one live session runs at a time on a computer.** The rules below handle that.
 
-Each session folder has its own Impeccable live setup, so sessions no longer share a helper or a queue. But there's one browser and one person, and two live views at once mean clicks and messages go to the wrong chat, so live view still runs for one session at a time.
+Each session folder is its own Impeccable project, so sessions no longer share live setup. But there's one browser and one person, and two live views at once mean clicks and messages go to the wrong chat, so live view still runs for one session at a time.
 
 **The live claim.** `~/.mockup-studio/live.json` (or the `.mockup-studio/` folder in the save folder, wherever `state.json` lives) records the live session that owns the browser:
 
 ```json
-{ "session_folder": "C:/Users/<name>/Documents/Mockups/mockups/web-app/2026-01-15-orders",
-  "project_root": "C:/Users/<name>/Documents/Mockups/mockups/web-app/2026-01-15-orders",
+{ "session_folder": "C:/Users/<name>/Documents/Mockups/design-mockups/web-app/2026-01-15-orders",
+  "project_root": "C:/Users/<name>/Documents/Mockups/design-mockups/web-app/2026-01-15-orders",
   "topic": "Orders page", "started": "2026-01-15T10:02:00", "last_seen": "2026-01-15T10:41:00", "url": "http://localhost:8400/..." }
 ```
 
@@ -114,7 +143,7 @@ Each session folder has its own Impeccable live setup, so sessions no longer sha
 
     **If they choose to end it:**
     1. In the other session's project root, run `live-status` to find its live session, then end it the way Impeccable's own cleanup does: stop the helper (`live-server stop`), and remove any variant blocks still sitting unaccepted in that session's pages (`impeccable-variants-start` … end markers), so its pages are left exactly as last accepted. Don't touch anything it had already accepted.
-    2. Add one dated line to that session's `developer-notes.md` change log: "Live view ended from another chat to start <this topic>; unaccepted variants discarded." Commit just that session folder.
+    2. Add one dated line to that session's `developer-notes.md` change log: "Live view ended from another chat to start <this topic>; unaccepted variants discarded." Commit just that session folder and push.
     3. Delete its claim, write yours, and start your live session.
     4. Tell the person in one line that the other session's work is saved and they can reopen it later by asking to continue it there.
 
@@ -122,11 +151,11 @@ Each session folder has its own Impeccable live setup, so sessions no longer sha
 - **While live:** update `last_seen` whenever you handle a live event, at most every few minutes. If your live session stops answering, or your claim has been replaced by another chat's, the person ended it from there: don't restart it on your own. Tell them in one line that live view moved to the other session and their work here is saved, and that saying **go live** here will take it back (which asks the same question in the other direction).
 - **When live ends** (Step 9, the person exits, or you switch repos): run Impeccable's live cleanup, then delete the claim if it's still yours. Never delete another session's claim unless it's stale or the person chose to end that session.
 
-**Shared files.** Parallel requests also share `state.json`, `preferences.md`, the repo-level documents and the mockups folder's git history:
+**Shared files.** Parallel requests also share `state.json`, `preferences.md`, the app-folder documents and the mockups repo's clone:
 
 - **Session folders are always unique.** If `<YYYY-MM-DD>-<topic>` already exists and belongs to other work, add `-2`, `-3` and so on. Never build into a folder another request is using.
 - **Edit shared files in small pieces, at the moment you change them.** Re-read `state.json`, `preferences.md`, `DESIGN.md` and `cross-page-impacts.md` right before changing them, and change only your own lines or sections (add an entry, replace one section). Never rewrite one of these files from a copy you read earlier, because that erases what the other request just wrote.
-- **Commit only your own changes.** Session work is committed in the session folder's own repo. Master-document changes are committed in the app folder's repo, staging only the files you changed (`git add DESIGN.md cross-page-impacts.md`), never `git add -A`. If git says another git process is running (`index.lock`), wait a few seconds and try again. Don't delete the lock file.
+- **Commit only your own changes,** as in "Keeping GitHub and the computer in step". Two chats on one computer share the same clone, so if git says another git process is running (`index.lock`), wait a few seconds and try again. Don't delete the lock file. Pull with `--autostash` so the other chat's unsaved files are set aside and put back, not lost.
 
 ## The flow
 
@@ -176,22 +205,34 @@ Save `github_ready: true` once you can list repos.
 
 ### Step 3: Where should files go? (first run only)
 
-Ask once, with the question tool if you have one:
+Two things to set up once: the folder on this computer, and the GitHub repo the mockups are kept in.
 
-> "Where on your computer should I keep your mockups and the copies of code they're based on?"
+**The folder on this computer.** Ask once, with the question tool if you have one:
+
+> "Where on your computer should I keep the working copy of your mockups and the copies of code they're based on?"
 
 Offer `Documents/Mockups` in their home folder as the recommended choice, plus Desktop/Mockups. They can also type their own path.
 
-**Prove you can write there before you rely on it.** Create the folder and write and delete a small test file. Some folders look normal but can't be used: a Desktop or Documents folder synced by OneDrive, iCloud or Dropbox, a folder blocked by permissions, or (in a chat linked to their computer) a folder that isn't connected to this session. If the test fails:
+Prove you can write there before you rely on it. Create the folder and write and delete a small test file. Some folders look normal but can't be used: a Desktop or Documents folder synced by OneDrive, iCloud or Dropbox (which also fights with git), a folder blocked by permissions, or (in a chat linked to their computer) a folder that isn't connected to this session. If the test fails:
 
-1. Don't stop. Save to a location you *can* write (their home folder's `Mockups`, a folder they've already connected, or your own working folder as a last resort) and set `storage_pending` to the folder they chose.
+1. Don't stop. Use a location you *can* write (their home folder's `Mockups`, a folder they've already connected, or your own working folder as a last resort) and set `storage_pending` to the folder they chose.
 2. Tell them in one or two lines what happened and the one thing to do. For example: "I can't save to your Desktop. It's probably synced by OneDrive. In the Claude desktop app, click **+ → Add folder** and pick Desktop\Mockups (or pick another folder), and I'll move everything there. Until then I'm saving in Documents\Mockups." Use the wording that fits where you're running.
-3. On every later run (and whenever they say it's done), try `storage_pending` again. When it works, copy everything over (mockups, documents, `.mockup-studio/` if it lives there), confirm the copy, switch `storage_dir`, clear `storage_pending`, and tell them where things now live.
+3. On every later run (and whenever they say it's done), try `storage_pending` again. When it works, push everything to GitHub first, then clone the mockups repo fresh into the new folder (don't copy the old clone), move `.mockup-studio/` if it lives there, switch `storage_dir` and `mockups_path`, clear `storage_pending`, and tell them where things now live.
 
-Once it works, save it as `storage_dir`. Inside it you'll use:
+Save it as `storage_dir`. Inside it: `repos/` for read-only copies of code, and the mockups repo's clone.
 
-- `repos/`: read-only copies of their code, one folder per repo
-- `mockups/<repo-name>/`: the mockups and documents for that repo
+**The mockups repo on GitHub.** Ask once:
+
+> "Which GitHub repo should I keep the mockups in, so your team can see them and they're backed up? (Something like `acme/design-mockups`.)"
+
+If you can list their repos (Step 2), offer the likely ones as choices. Then:
+
+1. Clone it with the same method as code repos (Step 4, "Get the code") into `<storage_dir>/<repo-name>`. Save `mockups_repo` and `mockups_path`.
+2. Check that they can push: `gh repo view <mockups_repo> --json viewerPermission` (WRITE, MAINTAIN or ADMIN is enough), or a connector equivalent. If they can only read, say so in one line and who to ask, and keep working with `push_pending` until it's fixed.
+3. If the repo is empty, add a short `README.md` ("Design mockups made with Mockup Studio: one folder per app, one subfolder per session") and a `.gitignore` containing `.impeccable/live/`, `node_modules/`, `.DS_Store` and `Thumbs.db`. Commit and push.
+4. If they don't have a mockups repo yet, don't create one yourself. Tell them it should be a **private** repo in their organization's GitHub, that someone with permission there creates it, and that you'll keep working locally (with `push_pending`) until it exists.
+
+If they had mockups from before this setup (an older `mockups/` folder on this computer), offer once to move them into the mockups repo: copy each app folder in, commit and push.
 
 ### Step 4: Which repo? (first run, or when they ask to switch)
 
@@ -227,7 +268,7 @@ Treat this copy as **read-only reference**. Mockups never edit the repo's files,
 
 The design request is whatever they asked for when this skill was triggered. If there was no real request (just "start a design session"), ask: "What would you like to mock up?" If they mention a file (a client's HTML mockup, a screenshot), find it and use it as input. If the request is ambiguous about which screen (an app often has several "dashboards" for different kinds of users), check the code first, then ask with the real choices.
 
-If they want to continue earlier work ("change the Needs attention row in option 3"), find the existing session folder and its documents, read them, refresh its copies of `PRODUCT.md` and `DESIGN.md` from the masters in the app folder, and go straight to Step 7.
+If they want to continue earlier work ("change the Needs attention row in option 3"), pull the mockups repo, find the existing session folder (theirs or a teammate's) and its documents, read them, and go straight to Step 7.
 
 Read `preferences.md`, `DESIGN.md` and the newest entries of `cross-page-impacts.md` (if they exist) and keep them in mind for everything that follows.
 
@@ -243,10 +284,10 @@ Write these findings straight into the documents: the inventory and source files
 
 ### Step 6: Build the options (every new mockup session)
 
-Set up the folders:
+Set up the folders inside the mockups repo:
 
-1. **App folder** (first time for this repo only): create `<storage_dir>/mockups/<repo-name>/`, run `git init` there, and add a `.gitignore` containing `/*/` so the session folders stay out of it. This repo holds only the master documents.
-2. **Session folder** (every new session): create `<storage_dir>/mockups/<repo-name>/<YYYY-MM-DD>-<short-topic>/` (add `-2`, `-3` if that folder already exists for other work; see "More than one request at a time"). Run `git init` inside it. This makes it its own Impeccable project root, with its own live setup and its own undo history. Copy the master `PRODUCT.md` and `DESIGN.md` into it. Commit in the session folder after every accepted change.
+1. **App folder** (first time for this app only): create `<mockups_path>/<app-name>/`, named after the code repo (for example `web-app`).
+2. **Session folder** (every new session): create `<mockups_path>/<app-name>/<YYYY-MM-DD>-<short-topic>/`. Add `-2`, `-3` if that folder already exists for other work, including a teammate's that arrived with the last pull (see "More than one request at a time").
 
 **How many options.** Build **three** by default. If the user asks for a different number ("give me five", "just two"), build that many for this session; above six, check once whether they really want that many, because quality drops and comparison gets hard. Apply the same rule to variants in Step 7: three each time unless they ask for another number. If they ask for the same different number in several sessions, note it in `preferences.md` and offer it in one line next time ("Three options, or five like last time?"), but keep three as the default unless they tell you to change it.
 
@@ -270,7 +311,7 @@ The mockups are **always** presented and iterated in Impeccable's live session. 
 
 **Start the live session.** Invoke the `impeccable` skill with arguments like:
 
-> live: Mockup session in `<session folder>`, which is its own project root (static HTML, no dev server; target `index.html` and the option pages; keep all live setup inside this folder). Grounded in the repo at `<repo path>` (read-only: never edit files there). Read DESIGN.md, developer-notes.md and cross-page-impacts.md. Offer <N, default 3> variants. User preferences: <short summary of preferences.md>.
+> live: Mockup session in `<session folder>`. Boot live with `--target <session folder>` so it is the project root (static HTML, no dev server; target `index.html` and the option pages; keep all live setup inside this folder). Grounded in the repo at `<repo path>` (read-only: never edit files there). Read DESIGN.md, developer-notes.md and cross-page-impacts.md. Offer <N, default 3> variants. User preferences: <short summary of preferences.md>.
 
 Impeccable handles serving the page and opening the browser. When the page is open, tell the person in two or three short lines: the address, "click anything you'd like to change, describe what you want, then press Go", and that each Go gives them three alternatives (or the number they asked for).
 
@@ -315,11 +356,11 @@ Use these preferences from the next session onward: let them shape the direction
 
 When they end the session or switch repos (if they just go quiet, leave the live page running; Impeccable pauses on its own, and the claim goes stale after 30 minutes):
 
-1. Do the final document pass and the freshness check (see "When to update them"), then commit with a plain message.
+1. Do the final document pass and the freshness check (see "When to update them"), then commit and push. If the push can't happen yet, say so plainly: their work is saved on this computer and waiting to go to GitHub.
 2. End the live session cleanly (Impeccable's live cleanup), then delete your live claim so another request can go live.
 3. If `storage_pending` is set, try the chosen folder again and move everything if it now works.
 4. Give them a short summary:
-   - Where the mockups and documents are saved (folder path, written plainly)
+   - Where the mockups and documents are saved: the folder on this computer and the GitHub repo (with a link to the session folder on GitHub)
    - Which option or changes they settled on
    - Any new or open entries in `cross-page-impacts.md`, in one line each
    - Anything still undecided
@@ -332,4 +373,5 @@ When they end the session or switch repos (if they just go quiet, leave the live
 - **Can't find the screen in the code**: show the two or three closest matches and ask which one they mean. Don't guess silently, because grounding in the wrong screen wastes the whole session.
 - **The request is about a brand-new screen**: there's nothing to inventory, so ground the mockups in the app's shared components, styles and nearby screens instead, and say so in `developer-notes.md`.
 - **Two requests reach the live view at once, or clicks land in the wrong session**: stop and check the live claim and `live-status`. Ask the person which one to keep live (as in "More than one request at a time"), end the other one cleanly, and re-run the document update for any change that may have been applied to the wrong pages.
+- **GitHub push or pull fails**: follow "Keeping GitHub and the computer in step". Never force-push and never lose local work; keep it committed locally and retry.
 - **A document fell behind** (you notice notes that don't match the pages): stop, bring it up to date from the pages and the change log, then carry on.
