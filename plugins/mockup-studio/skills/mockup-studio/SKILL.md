@@ -40,20 +40,28 @@ If you can't write to the home folder at all (for example, you're running in a c
 Impeccable builds and edits pages, but it does **not** reliably create or update design documentation on its own. That job belongs to this skill. Every session produces and maintains this set of files, and none of them is optional:
 
 ```
-<storage_dir>/mockups/<repo-name>/          ← one git repo per app; Impeccable's project root
-├── PRODUCT.md               who uses the app, voice, constraints (create once, update when learned)
-├── DESIGN.md                the design system the mockups use: tokens, components, patterns
+<storage_dir>/mockups/<repo-name>/          ← app folder: its own git repo for the shared documents
+├── .gitignore               ignores the session folders (each is its own repo)
+├── PRODUCT.md               master copy: who uses the app, voice, constraints
+├── DESIGN.md                master copy: the design system the mockups use
 ├── cross-page-impacts.md    decisions that affect pages other than the one being mocked up
-└── <YYYY-MM-DD>-<topic>/    one folder per mockup session
+└── <YYYY-MM-DD>-<topic>/    one folder per mockup session; its own git repo and Impeccable project root
     ├── index.html           hub showing every option as tabs, each with its one-line idea
     ├── option-1.html …      one standalone page per option (3 by default)
-    ├── assets/              copied CSS, fonts, icons, shared sample data/scripts
+    ├── assets/              this session's own CSS, JS, fonts, icons and sample data
+    ├── .impeccable/         this session's own Impeccable live setup (created by Impeccable)
+    ├── PRODUCT.md           copy of the master, so Impeccable reads it from this root
+    ├── DESIGN.md            copy of the master, kept in step with it
     └── developer-notes.md   what a developer needs to build the chosen design
 ```
 
+**Every session folder is self-contained.** It has its own `index.html`, its own scripts, styles, fonts, icons and sample data in its own `assets/`, its own Impeccable live setup and its own git history. Nothing in it links to a file outside the folder (no `../` paths into the app folder, another session or the code repo, and no links to websites), and no session ever reads, edits or reuses another session's files. If a new session needs something an earlier one made (a recreated header, a sample-data script), copy it in and change the copy. Two sessions can then be built, opened, moved, zipped or deleted independently, and a change in one can never break another.
+
+The only things shared across sessions are the master documents in the app folder. Each session folder keeps its own copies of `PRODUCT.md` and `DESIGN.md` because Impeccable reads them from the folder it's working in. Update the master first, then copy it into the session folder you're working in. Other sessions pick up the newer master the next time they're opened (Step 5).
+
 What goes in each document:
 
-- **DESIGN.md** (repo level, shared by every session for that app). The real design tokens found in the code (colors per theme, fonts, spacing, radii, shadows), the shared components and the rules for using them in mockups, and every new pattern an accepted mockup introduced (with the session it came from). If the repo itself has a `DESIGN.md`, start from a copy of it. If Impeccable offers a `document` command, you may use it to draft this file, but check the result against the code and fill in anything it missed. Sections: Tokens · Typography · Components (shared / page-specific) · Patterns introduced by mockups · Do and don't.
+- **DESIGN.md** (master in the app folder, shared by every session for that app; copied into each session folder). The real design tokens found in the code (colors per theme, fonts, spacing, radii, shadows), the shared components and the rules for using them in mockups, and every new pattern an accepted mockup introduced (with the session it came from). If the repo itself has a `DESIGN.md`, start from a copy of it. If Impeccable offers a `document` command, you may use it to draft this file, but check the result against the code and fill in anything it missed. Sections: Tokens · Typography · Components (shared / page-specific) · Patterns introduced by mockups · Do and don't.
 - **developer-notes.md** (per session). Source files of the real screen; the feature inventory as a table with one column per option saying where each feature lives in that option; shared components and the "don't restyle" rule for each; anything new that needs backend work (new queries, new data); the chosen option and accepted changes; a dated change log; open questions.
 - **cross-page-impacts.md** (repo level, newest entries first). One entry per decision that reaches beyond the page being designed. Log a decision here when it:
   - changes the look or behavior of a shared component (or would, if built as drawn);
@@ -75,7 +83,7 @@ What goes in each document:
 **When to update them.** Update the documents as part of the same step that changes the mockups, never "later":
 
 1. After building the options (Step 6): create or update all four documents.
-2. After every accepted variant or change, in live mode or review mode: update the option's HTML, then `developer-notes.md` (change log + inventory column), then `DESIGN.md` if a token, component or pattern changed, then `cross-page-impacts.md` if the change meets one of the criteria above. Commit.
+2. After every accepted variant or change, in live mode or review mode: update the option's HTML, then `developer-notes.md` (change log + inventory column), then the master `DESIGN.md` if a token, component or pattern changed (and copy it into the session folder), then `cross-page-impacts.md` if the change meets one of the criteria above. Commit.
 3. When the user decides something without a page change ("let's go with option 2", "keep the old grid"): record it in `developer-notes.md`, and update the status of any matching cross-page entry.
 4. At wrap-up (Step 9) and before switching repos: a final pass over all four.
 
@@ -83,13 +91,15 @@ What goes in each document:
 
 ## More than one request at a time
 
-People often start a second request (in another chat or Code tab session) while the first one is still running. Several requests can research, build and document in parallel, but **only one live session can run at a time on a computer.** Impeccable's live mode keeps one helper server and one event queue per project folder, so two live sessions in the same mockups folder steal each other's clicks, overwrite each other's live setup, and fight over the browser. The rules below prevent that.
+People often start a second request (in another chat or Code tab session) while the first one is still running. Several requests can research, build and document in parallel, each in its own self-contained session folder, but **only one live session runs at a time on a computer.** The rules below handle that.
+
+Each session folder has its own Impeccable live setup, so sessions no longer share a helper or a queue. But there's one browser and one person, and two live views at once mean clicks and messages go to the wrong chat, so live view still runs for one session at a time.
 
 **The live claim.** `~/.mockup-studio/live.json` (or the `.mockup-studio/` folder in the save folder, wherever `state.json` lives) records the live session that owns the browser:
 
 ```json
 { "session_folder": "C:/Users/<name>/Documents/Mockups/mockups/web-app/2026-01-15-orders",
-  "project_root": "C:/Users/<name>/Documents/Mockups/mockups/web-app",
+  "project_root": "C:/Users/<name>/Documents/Mockups/mockups/web-app/2026-01-15-orders",
   "topic": "Orders page", "started": "2026-01-15T10:02:00", "last_seen": "2026-01-15T10:41:00", "url": "http://localhost:8400/..." }
 ```
 
@@ -116,7 +126,7 @@ People often start a second request (in another chat or Code tab session) while 
 
 - **Session folders are always unique.** If `<YYYY-MM-DD>-<topic>` already exists and belongs to other work, add `-2`, `-3` and so on. Never build into a folder another request is using.
 - **Edit shared files in small pieces, at the moment you change them.** Re-read `state.json`, `preferences.md`, `DESIGN.md` and `cross-page-impacts.md` right before changing them, and change only your own lines or sections (add an entry, replace one section). Never rewrite one of these files from a copy you read earlier, because that erases what the other request just wrote.
-- **Commit only your own changes.** Stage your session folder and the specific shared lines you changed (`git add <session folder> DESIGN.md cross-page-impacts.md`), never `git add -A`. If git says another git process is running (`index.lock`), wait a few seconds and try again. Don't delete the lock file.
+- **Commit only your own changes.** Session work is committed in the session folder's own repo. Master-document changes are committed in the app folder's repo, staging only the files you changed (`git add DESIGN.md cross-page-impacts.md`), never `git add -A`. If git says another git process is running (`index.lock`), wait a few seconds and try again. Don't delete the lock file.
 
 ## The flow
 
@@ -217,7 +227,7 @@ Treat this copy as **read-only reference**. Mockups never edit the repo's files,
 
 The design request is whatever they asked for when this skill was triggered. If there was no real request (just "start a design session"), ask: "What would you like to mock up?" If they mention a file (a client's HTML mockup, a screenshot), find it and use it as input. If the request is ambiguous about which screen (an app often has several "dashboards" for different kinds of users), check the code first, then ask with the real choices.
 
-If they want to continue earlier work ("change the Needs attention row in option 3"), find the existing session folder and its documents, read them, and go straight to Step 7.
+If they want to continue earlier work ("change the Needs attention row in option 3"), find the existing session folder and its documents, read them, refresh its copies of `PRODUCT.md` and `DESIGN.md` from the masters in the app folder, and go straight to Step 7.
 
 Read `preferences.md`, `DESIGN.md` and the newest entries of `cross-page-impacts.md` (if they exist) and keep them in mind for everything that follows.
 
@@ -233,7 +243,10 @@ Write these findings straight into the documents: the inventory and source files
 
 ### Step 6: Build the options (every new mockup session)
 
-Create the session folder: `<storage_dir>/mockups/<repo-name>/<YYYY-MM-DD>-<short-topic>/` (add `-2`, `-3` if that folder already exists for other work; see "More than one request at a time"). The first time a repo's mockup folder is used, run `git init` in `<storage_dir>/mockups/<repo-name>/`. This gives Impeccable a project root and gives you an undo history. Commit after every accepted change.
+Set up the folders:
+
+1. **App folder** (first time for this repo only): create `<storage_dir>/mockups/<repo-name>/`, run `git init` there, and add a `.gitignore` containing `/*/` so the session folders stay out of it. This repo holds only the master documents.
+2. **Session folder** (every new session): create `<storage_dir>/mockups/<repo-name>/<YYYY-MM-DD>-<short-topic>/` (add `-2`, `-3` if that folder already exists for other work; see "More than one request at a time"). Run `git init` inside it. This makes it its own Impeccable project root, with its own live setup and its own undo history. Copy the master `PRODUCT.md` and `DESIGN.md` into it. Commit in the session folder after every accepted change.
 
 **How many options.** Build **three** by default. If the user asks for a different number ("give me five", "just two"), build that many for this session; above six, check once whether they really want that many, because quality drops and comparison gets hard. Apply the same rule to variants in Step 7: three each time unless they ask for another number. If they ask for the same different number in several sessions, note it in `preferences.md` and offer it in one line next time ("Three options, or five like last time?"), but keep three as the default unless they tell you to change it.
 
@@ -241,13 +254,13 @@ Build the options as standalone HTML pages that open in any browser without a se
 
 - `option-1.html` … `option-N.html`
 - `index.html`: a hub showing every option as tabs, each with its one-sentence idea
-- `assets/`: copies of the repo's real CSS values, fonts and icons (copied into the folder, not linked to the repo or to websites, so the pages work offline) plus any shared sample data or script the options reuse
+- `assets/`: this session's own copies of the repo's real CSS values, fonts and icons, plus the scripts and sample data its options share (copied into the folder, never linked to the repo, another session or websites, so the pages work offline and on their own)
 
 Each option takes a genuinely different direction: for example, one that stays close to today's layout and polishes it, one that reorganizes around the main task, and one bolder rethink (more options add more distinct directions, not small tweaks). Before writing them, give each a one-sentence idea and make sure they don't rhyme. Use realistic sample data that fits the domain, never lorem ipsum. Include the full feature inventory in every option. Recreate the app's surrounding chrome (header, sidebar) unchanged so the options are judged in context. Anything new that the current screen doesn't have should be labeled visibly in the mockup ("New to this page") and listed in `developer-notes.md` as needing backend work.
 
 If an Impeccable command fits building the options (its new-work or shape flow), use it. Load the `impeccable` skill with a prompt that includes the request, the documents, the directions, the number of options, and the rule that the repo is read-only. Otherwise build them yourself following that skill's craft guidance. Look at each page once rendered (a screenshot tool if you have one) and fix anything broken before showing it.
 
-Then do the first full document pass (see "When to update them") and commit.
+Before moving on, check the folder really is self-contained: search its HTML, CSS and JS for `../`, absolute paths and `http` links, and fix any you find by copying the file in. Then do the first full document pass (see "When to update them") and commit.
 
 ### Step 7: Iterate in Impeccable's live session (always first)
 
@@ -257,7 +270,7 @@ The mockups are **always** presented and iterated in Impeccable's live session. 
 
 **Start the live session.** Invoke the `impeccable` skill with arguments like:
 
-> live: Mockup session in `<session folder>` (static HTML, no dev server; target `index.html` and the option pages). Grounded in the repo at `<repo path>` (read-only: never edit files there). Read DESIGN.md, developer-notes.md and cross-page-impacts.md. Offer <N, default 3> variants. User preferences: <short summary of preferences.md>.
+> live: Mockup session in `<session folder>`, which is its own project root (static HTML, no dev server; target `index.html` and the option pages; keep all live setup inside this folder). Grounded in the repo at `<repo path>` (read-only: never edit files there). Read DESIGN.md, developer-notes.md and cross-page-impacts.md. Offer <N, default 3> variants. User preferences: <short summary of preferences.md>.
 
 Impeccable handles serving the page and opening the browser. When the page is open, tell the person in two or three short lines: the address, "click anything you'd like to change, describe what you want, then press Go", and that each Go gives them three alternatives (or the number they asked for).
 
